@@ -51,7 +51,7 @@
     const actions = document.createElement("div");
     actions.className = "header-actions";
     actions.innerHTML =
-      '<a class="header-action" href="shop.html" aria-label="Search products" title="Search products"><span aria-hidden="true">⌕</span></a>' +
+      '<a class="header-action" href="shop.html#shop-search" aria-label="Search products" title="Search products"><span aria-hidden="true">⌕</span></a>' +
       '<a class="header-action" href="wishlist.html" data-wishlist-action aria-label="Wishlist" title="Wishlist"><span aria-hidden="true">♡</span><span class="bag-count wishlist-count" data-wishlist-count>0</span></a>' +
       '<a class="header-action header-bag" href="cart.html" data-cart-action aria-label="Shopping bag" title="Shopping bag"><span aria-hidden="true">♢</span><span class="bag-count" data-cart-count>0</span></a>';
     header.appendChild(actions);
@@ -279,6 +279,7 @@
 
     const filterList = document.querySelector("[data-filter-list]");
     const searchInput = document.querySelector("[data-search]");
+    const searchButton = document.querySelector("[data-search-button]");
     const sortSelect = document.querySelector("[data-sort]");
     const priceFilter = document.querySelector("[data-price-filter]");
     const resultCount = document.querySelector("[data-result-count]");
@@ -286,10 +287,13 @@
     const categories = Array.from(new Set(products.map(function (product) {
       return product.category;
     })));
-    let activeCategory = new URLSearchParams(window.location.search).get("category") || "All";
+    const pageParams = new URLSearchParams(window.location.search);
+    let activeCategory = pageParams.get("category") || "All";
     if (activeCategory !== "All" && !categories.includes(activeCategory)) {
       activeCategory = "All";
     }
+    const initialQuery = pageParams.get("q");
+    if (initialQuery && searchInput) searchInput.value = initialQuery;
 
     filterList.innerHTML = ["All"].concat(categories).map(function (category) {
       const count = category === "All"
@@ -361,9 +365,27 @@
       updateProducts();
     });
     searchInput.addEventListener("input", updateProducts);
+    searchInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        updateProducts();
+      }
+    });
+    if (searchButton) {
+      searchButton.addEventListener("click", function () {
+        updateProducts();
+        searchInput.focus();
+      });
+    }
     sortSelect.addEventListener("change", updateProducts);
     if (priceFilter) priceFilter.addEventListener("change", updateProducts);
     updateProducts();
+    if (window.location.hash === "#shop-search") {
+      window.requestAnimationFrame(function () {
+        searchInput.focus();
+        searchInput.scrollIntoView({ block: "center" });
+      });
+    }
   }
 
   function setUpCartPage() {
